@@ -1,0 +1,132 @@
+--Creacion de la base de datos
+CREATE DATABASE "Clinica"
+    WITH
+    OWNER = postgres
+    ENCODING = 'UTF8'
+    LOCALE_PROVIDER = 'libc'
+    CONNECTION LIMIT = -1
+    IS_TEMPLATE = False;
+
+--creacion de un nuevo esquema
+CREATE SCHEMA clinica;
+
+--Eliminacion del esquema publico
+DROP SCHEMA public;
+
+-- Constraints:
+NULL, NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY
+
+--Creacion de Dominios (validaciones reutilizables)
+CREATE DOMAIN clinica.ID_PACIENTE AS CHAR(6) NOT NULL
+	CHECK (VALUE ~ '^P{1}[-]{1}\d{4}$'); -- P-1001
+
+CREATE DOMAIN clinica.ID_MEESPECIALISTA AS CHAR(7) NOT NULL
+	CHECK (VALUE ~ '^[ME]{2}[-]{1}\d{4}$'); -- ME-2005
+
+CREATE DOMAIN clinica.ID_CITA AS CHAR(7) NOT NULL
+	CHECK ( VALUE ~ '^[CM]{2}[-]{1}\d{4}$'); -- CM-5045
+
+
+--Creacion de las tablas
+
+CREATE TABLE clinica.Paciente (
+	id clinica.ID_PACIENTE,
+	nombre VARCHAR(20) NOT NULL,
+	apellido VARCHAR(20) NOT NULL,
+	sexo CHAR(1) NOT NULL,
+	fechaNacimiento DATE NOT NULL,
+	ciudad VARCHAR(20) NOT NULL,
+	estado VARCHAR(20) NOT NULL,
+	telefono CHAR(10) NOT NULL,
+	PRIMARY KEY(id)
+);
+
+CREATE TABLE clinica.Especialista (
+	id clinica.ID_MEESPECIALISTA,
+	nombre VARCHAR(20) NOT NULL,
+	apellido VARCHAR(20) NOT NULL,
+	sexo CHAR(1) NOT NULL,
+	fechaNacimiento DATE NOT NULL,
+	especialidad VARCHAR(30) NOT NULL,
+	PRIMARY KEY (id)
+);
+
+CREATE TABLE clinica.Cita (
+	id clinica.ID_CITA,
+	idPaciente clinica.ID_PACIENTE,
+	fecha DATE NOT NULL,
+	hora TIME NOT NULL,
+	PRIMARY KEY (id),
+	FOREIGN KEY (idPaciente) REFERENCES clinica.Paciente (id)
+	ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE TABLE clinica.Agendar_Cita (
+	idCita clinica.ID_CITA,
+	idEspecialista clinica.ID_MEESPECIALISTA,
+	consultorio VARCHAR(20) NOT NULL,
+	fechaCita DATE NOT NULL,
+	horaCita TIME NOT NULL,
+	turno VARCHAR(20) NOT NULL,
+	estado VARCHAR(10) NOT NULL,
+	oberservaciones VARCHAR(100) NOT NULL,
+	PRIMARY KEY (idCita, idEspecialista),
+	FOREIGN KEY (idCita) REFERENCES clinica.Cita(id),
+	FOREIGN KEY (idEspecialista) REFERENCES clinica.Especialista(id)
+	ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+
+CREATE TABLE clinica.Expediente (
+	idPaciente clinica.ID_PACIENTE,
+	tipoSangre VARCHAR(20) NOT NULL,
+	tipoAlergias VARCHAR(20) NOT NULL,
+	padecimientosCro VARCHAR(50) NOT NULL,
+	fechaCreacion TIMESTAMP NOT NULL,
+	PRIMARY KEY (idPaciente),
+	FOREIGN KEY (idPaciente) REFERENCES clinica.Paciente (id)
+	ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE TABLE clinica.Expediente_Diagnostico (
+	folio SERIAL NOT NULL,
+	idEspecialista clinica.ID_MEESPECIALISTA,
+	idPaciente clinica.ID_PACIENTE,
+	edad CHAR(3) NOT NULL,
+	peso CHAR(3) NOT NULL,
+	altura CHAR(4) NOT NULL,
+	IMC CHAR(5) NOT NULL,
+	nivelPeso CHAR(10) NOT NULL,
+	presionArterial CHAR(8) NOT NULL,
+	diagnostico VARCHAR(150) NOT NULL,
+	recetario VARCHAR(150) NOT NULL,
+	fechaCreacion TIMESTAMP NOT NULL,
+	PRIMARY KEY (folio),
+	FOREIGN KEY (idEspecialista) REFERENCES clinica.Especialista(id)
+	ON UPDATE CASCADE ON DELETE CASCADE,
+	FOREIGN KEY (idPaciente) REFERENCES clinica.Paciente (id)
+	ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+--Agregar columna a una tabla
+ALTER TABLE clinica.Paciente ADD COLUMN Ejemplo VARCHAR(20);
+
+--Borrar columna a una tabla 
+ALTER TABLE clinica.Paciente DROP COLUMN Ejemplo;
+
+--Cambiar tipo de dato a una columna
+ALTER TABLE clinica.Paciente ALTER COLUMN Ejemplo TYPE CHAR(50);
+
+--Renombrar una columna
+ALTER TABLE clinica.Paciente RENAME COLUMN Ejemplo to Ejemplo2;
+
+--Renombrar una tabla
+ALTER TABLE clinica.Paciente_Tabla_Nueva RENAME TO Paciente;
+
+--Borrar una tabla: se borrara solo si no hay mas tablas dependiendo de ella
+DROP TABLE clinica.Paciente;
+
+--Borrar tablas en cascada
+DROP TABLE clinica.Paciente CASCADE;
+
+SELECT * FROM clinica.Paciente;
